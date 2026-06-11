@@ -9,6 +9,8 @@ An unread-mail checker for [Dank Material Shell](https://github.com/AvengeMedia/
 
 Implements the idea from [dms-plugin-registry#10](https://github.com/AvengeMedia/dms-plugin-registry/issues/10).
 
+![Screenshot](./docs/screenshot.png)
+
 ## How it works
 
 A small Python helper (stdlib only, no extra dependencies) polls your IMAP server for `UNSEEN` messages. The mailbox is opened **read-only** and headers are fetched with `BODY.PEEK`, so messages are never marked as read by the checker.
