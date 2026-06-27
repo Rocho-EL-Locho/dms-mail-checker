@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.Modules.Plugins
+import qs.Services
 import qs.Widgets
 
 PluginSettings {
@@ -9,6 +10,7 @@ PluginSettings {
     pluginId: "mailChecker"
 
     property string editingVariantId: ""
+    property color formAccentColor: Theme.primary
     property string formSecurity: "ssl"
     property bool formNotifyOnNew: true
     property string formError: ""
@@ -35,6 +37,7 @@ PluginSettings {
             accountName: accountName,
             description: _trimmed(variantUsernameField.text) || "Mail account",
             icon: "mail",
+            accentColor: root.formAccentColor.toString(),
             imapHost: _trimmed(variantHostField.text),
             imapPort: _trimmed(variantPortField.text),
             security: root.formSecurity,
@@ -65,6 +68,7 @@ PluginSettings {
 
     function clearVariantForm() {
         root.editingVariantId = "";
+        root.formAccentColor = Theme.primary;
         root.formSecurity = "ssl";
         root.formNotifyOnNew = true;
         root.formError = "";
@@ -80,6 +84,7 @@ PluginSettings {
 
     function editVariant(variant) {
         root.editingVariantId = variant.id || "";
+        root.formAccentColor = variant.accentColor || Theme.primary;
         root.formSecurity = variant.security || "ssl";
         root.formNotifyOnNew = variant.notifyOnNew !== false;
         root.formError = "";
@@ -91,6 +96,17 @@ PluginSettings {
         variantFoldersField.text = variant.folder || "INBOX";
         variantPollIntervalField.text = String(variant.pollInterval || 120);
         variantOpenCommandField.text = variant.openCommand || "";
+    }
+
+    function chooseVariantColor() {
+        if (!PopoutService || !PopoutService.colorPickerModal)
+            return;
+        PopoutService.colorPickerModal.selectedColor = root.formAccentColor;
+        PopoutService.colorPickerModal.pickerTitle = "Account Widget Color";
+        PopoutService.colorPickerModal.onColorSelectedCallback = function(selectedColor) {
+            root.formAccentColor = selectedColor;
+        };
+        PopoutService.colorPickerModal.show();
     }
 
     StyledText {
@@ -262,6 +278,53 @@ PluginSettings {
                     placeholderText: "Personal"
                     showClearButton: true
                     onAccepted: root.saveVariantFromForm()
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: Theme.spacingXS
+
+                StyledText {
+                    text: "Widget Color"
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: Theme.spacingM
+
+                    Rectangle {
+                        width: 44
+                        height: 36
+                        radius: Theme.cornerRadius
+                        color: root.formAccentColor
+                        border.color: Theme.outlineStrong
+                        border.width: 2
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.chooseVariantColor()
+                        }
+                    }
+
+                    StyledText {
+                        text: root.formAccentColor.toString()
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceVariantText
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    DankButton {
+                        text: "Choose"
+                        iconName: "palette"
+                        buttonHeight: 36
+                        horizontalPadding: Theme.spacingM
+                        onClicked: root.chooseVariantColor()
+                    }
                 }
             }
 
@@ -511,6 +574,16 @@ PluginSettings {
                                 color: Theme.surfaceVariantText
                                 elide: Text.ElideRight
                             }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 9
+                            color: model.accentColor || Theme.primary
+                            border.color: Theme.outlineStrong
+                            border.width: 1
                         }
 
                         DankButton {

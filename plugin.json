@@ -1,8 +1,8 @@
 {
   "id": "mailChecker",
   "name": "Mail Checker",
-  "description": "Unread mail checker for IMAP mailboxes: bar indicator with unread count, account variants, popout with message list, desktop notifications. Not a mail client, just a checker.",
-  "version": "1.2.0",
+  "description": "Unread mail checker for IMAP mailboxes: bar indicator with unread count, account variants, per-account colors, popout with message list, desktop notifications. Not a mail client, just a checker.",
+  "version": "1.3.0",
   "author": "Rocho",
   "icon": "mail",
   "type": "widget",

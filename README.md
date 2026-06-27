@@ -4,7 +4,7 @@ An unread-mail checker for [Dank Material Shell](https://github.com/AvengeMedia/
 
 - **Bar indicator**: envelope icon with a dot and unread count
 - **Popout**: list of unread messages (sender, subject, age), click to open your mail client
-- **Account widgets**: create separate DMS widget variants for different IMAP accounts
+- **Account widgets**: create separate DMS widget variants for different IMAP accounts, each with its own accent color
 - **Desktop notifications** when new mail arrives
 - **Control center tile** with unread summary
 
@@ -96,7 +96,7 @@ INBOX, Work, Alerts
 
 ### Multiple accounts
 
-Use **Account Widgets** to create separate widget variants for different IMAP accounts. Each account widget stores its own host, username, password command, folder list, poll interval, mail client command and notification setting.
+Use **Account Widgets** to create separate widget variants for different IMAP accounts. Each account widget stores its own host, username, password command, folder list, poll interval, mail client command, notification setting and accent color.
 
 After creating an account widget, add it from DMS Bar Settings. DMS lists account widgets as variants, for example:
 

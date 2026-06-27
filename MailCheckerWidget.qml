@@ -9,6 +9,7 @@ PluginComponent {
 
     property string variantId: ""
     property var variantData: null
+    property color accountColor: Theme.primary
 
     readonly property int unread: accountService.unreadCount
     readonly property bool hasMail: unread > 0
@@ -47,6 +48,7 @@ PluginComponent {
         s.pollInterval = data.pollInterval || 120;
         s.openCommand = data.openCommand || "";
         s.notifyOnNew = data.notifyOnNew !== false;
+        root.accountColor = data.accentColor || Theme.primary;
         if (previousConfig !== s.checkerConfigFingerprint) {
             s.resetNotifications();
             if (s.configured)
@@ -67,7 +69,7 @@ PluginComponent {
                     anchors.centerIn: parent
                     name: root.hasMail ? "mail" : "drafts"
                     size: Theme.iconSize - 6
-                    color: root.hasMail ? Theme.primary : Theme.surfaceText
+                    color: root.hasMail ? root.accountColor : Theme.surfaceText
                 }
 
                 Rectangle {
@@ -78,7 +80,7 @@ PluginComponent {
                     width: 8
                     height: 8
                     radius: 4
-                    color: root.hasError ? Theme.error : Theme.primary
+                    color: root.hasError ? Theme.error : root.accountColor
                     visible: root.hasMail || root.hasError
                 }
             }
@@ -88,7 +90,7 @@ PluginComponent {
                 text: root.unread
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Bold
-                color: Theme.primary
+                color: root.accountColor
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -107,7 +109,7 @@ PluginComponent {
                     anchors.centerIn: parent
                     name: root.hasMail ? "mail" : "drafts"
                     size: Theme.iconSize - 6
-                    color: root.hasMail ? Theme.primary : Theme.surfaceText
+                    color: root.hasMail ? root.accountColor : Theme.surfaceText
                 }
 
                 Rectangle {
@@ -118,7 +120,7 @@ PluginComponent {
                     width: 8
                     height: 8
                     radius: 4
-                    color: root.hasError ? Theme.error : Theme.primary
+                    color: root.hasError ? Theme.error : root.accountColor
                     visible: root.hasMail || root.hasError
                 }
             }
@@ -128,7 +130,7 @@ PluginComponent {
                 text: root.unread
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Bold
-                color: Theme.primary
+                color: root.accountColor
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
@@ -137,6 +139,7 @@ PluginComponent {
     popoutContent: Component {
         MailCheckerPopout {
             mailService: accountService
+            accentColor: root.accountColor
             maxPopoutHeight: root.popoutHeight
         }
     }
@@ -161,6 +164,7 @@ PluginComponent {
     ccDetailContent: Component {
         MailCheckerPopout {
             mailService: accountService
+            accentColor: root.accountColor
             maxPopoutHeight: root.ccDetailHeight
         }
     }

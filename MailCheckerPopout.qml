@@ -14,6 +14,7 @@ PopoutComponent {
 
     property int maxPopoutHeight: 600
     property real nowMs: Date.now()
+    property color accentColor: Theme.primary
     required property var mailService
 
     Component.onCompleted: mailService.popoutOpen = true
@@ -85,7 +86,7 @@ PopoutComponent {
                                 anchors.centerIn: parent
                                 name: "mail"
                                 size: 22
-                                color: mailService.unreadCount > 0 ? Theme.primary : Theme.surfaceText
+                                color: mailService.unreadCount > 0 ? root.accentColor : Theme.surfaceText
                             }
                         }
 
