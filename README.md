@@ -13,7 +13,7 @@ Implements the idea from [dms-plugin-registry#10](https://github.com/AvengeMedia
 
 ## How it works
 
-A small Python helper (stdlib only, no extra dependencies) polls your IMAP server for `UNSEEN` messages. The mailbox is opened **read-only** and headers are fetched with `BODY.PEEK`, so messages are never marked as read by the checker.
+A small Python helper (stdlib only, no extra dependencies) polls your IMAP server for `UNSEEN` messages. Mailboxes are opened **read-only** and headers are fetched with `BODY.PEEK`, so messages are never marked as read by the checker.
 
 Your password is obtained by running a configurable **password command** — it is never stored in the DMS settings. See [Storing the password](#storing-the-password) for setup per backend.
 
@@ -78,10 +78,16 @@ A plain-text file (`cat ~/.imap-password` with `chmod 600`) also works, but a ke
 | Connection Security | SSL/TLS or STARTTLS |
 | Username | IMAP login |
 | Password Command | Shell command that prints the password to stdout |
-| Folder | Mailbox to check (default `INBOX`) |
+| Folders | Mailboxes to check, separated by commas (default `INBOX`) |
 | Check Interval | Poll frequency in seconds (30–900) |
 | Mail Client Command | Run on message click; empty = auto-detect common clients; webmail: `xdg-open https://...` |
 | Notifications | Desktop notification on new mail |
+
+Example folder values:
+
+```text
+INBOX, Work, Alerts
+```
 
 ### Notes
 

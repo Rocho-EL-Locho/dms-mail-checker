@@ -108,7 +108,10 @@ PopoutComponent {
                                     if (Services.MailService.checking)
                                         return "Checking…";
                                     var n = Services.MailService.unreadCount;
-                                    return n === 1 ? "1 unread message" : n + " unread messages";
+                                    var folderText = Services.MailService.folderCount > 1
+                                        ? " across " + Services.MailService.folderCount + " folders"
+                                        : "";
+                                    return (n === 1 ? "1 unread message" : n + " unread messages") + folderText;
                                 }
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.surfaceVariantText
@@ -274,7 +277,11 @@ PopoutComponent {
 
                                         StyledText {
                                             width: parent.width
-                                            text: modelData.subject
+                                            text: {
+                                                if (Services.MailService.folderCount > 1 && modelData.folder)
+                                                    return modelData.folder + " / " + modelData.subject;
+                                                return modelData.subject;
+                                            }
                                             font.pixelSize: Theme.fontSizeSmall
                                             color: Theme.surfaceVariantText
                                             elide: Text.ElideRight

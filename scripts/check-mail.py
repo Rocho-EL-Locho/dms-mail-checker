@@ -9,11 +9,13 @@ Config:
     {"limit": 20, "accounts": [{"name": "...", "host": "...", "port": "993",
      "security": "ssl"|"starttls", "username": "...",
      "passwordCommand": "secret-tool lookup service imap account me",
-     "folder": "INBOX"}]}
+     "folder": "INBOX", "folders": ["INBOX", "Work"]}]}
 
 Result:
     {"accounts": [{"name": "...", "ok": true, "error": "", "unread": 3,
-     "messages": [{"id": "uid", "sender": "...", "subject": "...",
+     "folders": ["INBOX", "Work"],
+     "messages": [{"id": "folder:uid", "uid": "uid", "folder": "INBOX",
+                   "sender": "...", "subject": "...",
                    "timestamp": 1765432100}]}]}
 """
 
@@ -51,12 +53,83 @@ def get_password(account):
     return password
 
 
+def normalize_folder_name(value):
+    folder = str(value).strip()
+    if len(folder) >= 2 and folder[0] == '"' and folder[-1] == '"':
+        folder = folder[1:-1].replace(r"\\", "\\").replace(r"\"", '"')
+    return folder
+
+
+def normalize_folders(account):
+    value = account.get("folders")
+    if value is None:
+        value = account.get("folder") or "INBOX"
+    if not isinstance(value, list):
+        value = [value]
+
+    folders = []
+    seen = set()
+    for item in value:
+        for part in str(item).replace("\r", "\n").replace(";", "\n").split("\n"):
+            for raw_folder in part.split(","):
+                folder = normalize_folder_name(raw_folder)
+                if folder and folder not in seen:
+                    folders.append(folder)
+                    seen.add(folder)
+    return folders or ["INBOX"]
+
+
+def quote_mailbox(folder):
+    escaped = folder.replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + escaped + '"'
+
+
+def check_folder(conn, folder, limit, parser):
+    status, data = conn.select(quote_mailbox(folder), readonly=True)
+    if status != "OK":
+        detail = ""
+        if data and data[0]:
+            detail = ": " + data[0].decode(errors="replace")[:200]
+        raise RuntimeError(f'Folder "{folder}" select failed{detail}')
+
+    status, data = conn.uid("search", None, "UNSEEN")
+    if status != "OK":
+        raise RuntimeError(f'Folder "{folder}" UNSEEN search failed')
+    uids = data[0].split()
+
+    messages = []
+    for uid in reversed(uids[-limit:]):
+        status, fetched = conn.uid(
+            "fetch", uid,
+            "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
+        if status != "OK" or not fetched or not isinstance(fetched[0], tuple):
+            continue
+        headers = parser.parsebytes(fetched[0][1])
+        timestamp = 0
+        try:
+            timestamp = int(parsedate_to_datetime(
+                headers.get("Date", "")).timestamp())
+        except Exception:
+            pass
+        uid_text = uid.decode(errors="replace")
+        messages.append({
+            "id": f"{folder}:{uid_text}",
+            "uid": uid_text,
+            "folder": folder,
+            "sender": decode_mime(headers.get("From", "")),
+            "subject": decode_mime(headers.get("Subject", "")) or "(no subject)",
+            "timestamp": timestamp,
+        })
+    return len(uids), messages
+
+
 def check_account(account, limit):
     result = {
         "name": account.get("name") or account.get("username", ""),
         "ok": False,
         "error": "",
         "unread": 0,
+        "folders": [],
         "messages": [],
     }
     conn = None
@@ -67,6 +140,8 @@ def check_account(account, limit):
             raise RuntimeError("No IMAP host configured")
         if not username:
             raise RuntimeError("No username configured")
+        folders = normalize_folders(account)
+        result["folders"] = folders
         password = get_password(account)
 
         security = account.get("security") or "ssl"
@@ -78,34 +153,16 @@ def check_account(account, limit):
             conn = imaplib.IMAP4_SSL(host, port, timeout=20)
 
         conn.login(username, password)
-        conn.select(account.get("folder") or "INBOX", readonly=True)
-
-        status, data = conn.uid("search", None, "UNSEEN")
-        if status != "OK":
-            raise RuntimeError("UNSEEN search failed")
-        uids = data[0].split()
-        result["unread"] = len(uids)
 
         parser = BytesHeaderParser()
-        for uid in reversed(uids[-limit:]):
-            status, fetched = conn.uid(
-                "fetch", uid,
-                "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
-            if status != "OK" or not fetched or not isinstance(fetched[0], tuple):
-                continue
-            headers = parser.parsebytes(fetched[0][1])
-            timestamp = 0
-            try:
-                timestamp = int(parsedate_to_datetime(
-                    headers.get("Date", "")).timestamp())
-            except Exception:
-                pass
-            result["messages"].append({
-                "id": uid.decode(),
-                "sender": decode_mime(headers.get("From", "")),
-                "subject": decode_mime(headers.get("Subject", "")) or "(no subject)",
-                "timestamp": timestamp,
-            })
+        for folder in folders:
+            unread, messages = check_folder(conn, folder, limit, parser)
+            result["unread"] += unread
+            result["messages"].extend(messages)
+
+        result["messages"].sort(key=lambda msg: msg.get("timestamp", 0),
+                                reverse=True)
+        result["messages"] = result["messages"][:limit]
         result["ok"] = True
     except Exception as exc:
         result["error"] = str(exc)[:300]
