@@ -76,10 +76,10 @@ PluginSettings {
 
     StringSetting {
         settingKey: "folder"
-        label: "Folder"
-        description: "Mailbox folder to check"
+        label: "Folders"
+        description: "Mailbox folders to check, separated by commas (for example: INBOX, Work, Alerts)"
         defaultValue: "INBOX"
-        placeholder: "INBOX"
+        placeholder: "INBOX, Work, Alerts"
     }
 
     SliderSetting {

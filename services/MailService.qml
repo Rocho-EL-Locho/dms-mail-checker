@@ -28,29 +28,71 @@ Singleton {
     property string openCommand: ""
     property bool notifyOnNew: true
     property bool popoutOpen: false
+    readonly property var folderNames: _parseFolders(folder)
+    readonly property int folderCount: folderNames.length
+    readonly property string checkerConfigFingerprint: JSON.stringify([
+        imapHost,
+        imapPort,
+        security,
+        username,
+        passwordCommand,
+        folder
+    ])
 
     // Track which unread UIDs were already seen so notifications only
     // fire for genuinely new mail (and not on the first check after start).
     property var _seenIds: ({})
     property bool _firstCheck: true
+    property bool _pendingRefresh: false
+    property string _runningConfigFingerprint: ""
 
     readonly property string _scriptPath: Qt.resolvedUrl("../scripts/check-mail.py").toString().replace("file://", "")
+
+    function _parseFolders(value) {
+        var parts = (value || "INBOX").split(/[,;\n\r]/);
+        var folders = [];
+        var seen = {};
+        for (var i = 0; i < parts.length; i++) {
+            var folderName = parts[i].trim();
+            if (folderName.length === 0 || seen[folderName])
+                continue;
+            folders.push(folderName);
+            seen[folderName] = true;
+        }
+        return folders.length > 0 ? folders : ["INBOX"];
+    }
+
+    function resetNotifications() {
+        root._firstCheck = true;
+        root._seenIds = {};
+    }
 
     function refresh() {
         if (!configured || checkProc.running)
             return;
+        root._pendingRefresh = false;
         root.checking = true;
         checkProc.running = true;
+    }
+
+    function refreshCurrentConfig() {
+        if (!configured)
+            return;
+        if (checkProc.running) {
+            root._pendingRefresh = true;
+            return;
+        }
+        refresh();
     }
 
     onPopoutOpenChanged: if (popoutOpen) refresh()
 
     onConfiguredChanged: {
-        root._firstCheck = true;
-        root._seenIds = {};
+        resetNotifications();
         if (configured)
-            refresh();
+            refreshCurrentConfig();
         else {
+            root._pendingRefresh = false;
             root.ok = false;
             root.unreadCount = 0;
             root.messages = [];
@@ -81,6 +123,7 @@ Singleton {
         running: false
         stdinEnabled: true
         onStarted: {
+            root._runningConfigFingerprint = root.checkerConfigFingerprint;
             // Config goes through stdin so credentials-related settings
             // never show up in the process list.
             var config = {
@@ -92,7 +135,8 @@ Singleton {
                     security: root.security,
                     username: root.username,
                     passwordCommand: root.passwordCommand,
-                    folder: root.folder
+                    folder: root.folderNames[0],
+                    folders: root.folderNames
                 }]
             };
             checkProc.write(JSON.stringify(config) + "\n");
@@ -102,6 +146,8 @@ Singleton {
         }
         onExited: (code, status) => {
             root.checking = false;
+            if (root._pendingRefresh)
+                refresh();
         }
     }
 
@@ -117,6 +163,11 @@ Singleton {
 
     function _applyResult(text) {
         root.checking = false;
+        if (root._runningConfigFingerprint !== root.checkerConfigFingerprint) {
+            resetNotifications();
+            refreshCurrentConfig();
+            return;
+        }
         var data = null;
         try {
             data = JSON.parse(text.trim());

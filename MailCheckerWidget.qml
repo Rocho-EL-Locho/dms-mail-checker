@@ -16,6 +16,7 @@ PluginComponent {
 
     function applySettings() {
         var s = Services.MailService;
+        var previousConfig = s.checkerConfigFingerprint;
         s.accountName = pluginData.accountName || "";
         s.imapHost = pluginData.imapHost || "";
         s.imapPort = pluginData.imapPort || "";
@@ -26,6 +27,11 @@ PluginComponent {
         s.pollInterval = pluginData.pollInterval || 120;
         s.openCommand = pluginData.openCommand || "";
         s.notifyOnNew = pluginData.notifyOnNew !== false;
+        if (previousConfig !== s.checkerConfigFingerprint) {
+            s.resetNotifications();
+            if (s.configured)
+                s.refreshCurrentConfig();
+        }
     }
 
     horizontalBarPill: Component {
