@@ -1,11 +1,11 @@
-pragma Singleton
-
 import QtQuick
-import Quickshell
 import Quickshell.Io
 
-Singleton {
+Item {
     id: root
+    width: 0
+    height: 0
+    visible: false
 
     // --- Status ---
     readonly property bool configured: imapHost.length > 0 && username.length > 0

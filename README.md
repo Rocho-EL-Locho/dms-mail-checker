@@ -4,6 +4,7 @@ An unread-mail checker for [Dank Material Shell](https://github.com/AvengeMedia/
 
 - **Bar indicator**: envelope icon with a dot and unread count
 - **Popout**: list of unread messages (sender, subject, age), click to open your mail client
+- **Account widgets**: create separate DMS widget variants for different IMAP accounts
 - **Desktop notifications** when new mail arrives
 - **Control center tile** with unread summary
 
@@ -31,6 +32,8 @@ git clone https://github.com/Rocho-EL-Locho/dms-mail-checker ~/.config/DankMater
 ```
 
 Enable the plugin in DMS Settings → Plugins, add the **Mail Checker** widget to your bar, then configure host, username and password command in the plugin settings.
+
+For multiple accounts, create account widgets in the plugin settings. Each account widget appears separately in Bar Settings → Add Widget as **Mail Checker - Account Name**.
 
 ## Storing the password
 
@@ -71,6 +74,8 @@ A plain-text file (`cat ~/.imap-password` with `chmod 600`) also works, but a ke
 
 ## Configuration
 
+The settings at the top configure the default **Mail Checker** widget. To run multiple accounts, use **Account Widgets** in the same settings page to create one widget variant per account.
+
 | Setting | Description |
 |---|---|
 | Account Name | Display name shown in the popout |
@@ -87,6 +92,17 @@ Example folder values:
 
 ```text
 INBOX, Work, Alerts
+```
+
+### Multiple accounts
+
+Use **Account Widgets** to create separate widget variants for different IMAP accounts. Each account widget stores its own host, username, password command, folder list, poll interval, mail client command and notification setting.
+
+After creating an account widget, add it from DMS Bar Settings. DMS lists account widgets as variants, for example:
+
+```text
+Mail Checker - Personal
+Mail Checker - Work
 ```
 
 ### Notes

@@ -1,14 +1,14 @@
 {
   "id": "mailChecker",
   "name": "Mail Checker",
-  "description": "Unread mail checker for IMAP mailboxes: bar indicator with unread count, popout with message list, desktop notifications. Not a mail client, just a checker.",
-  "version": "1.1.0",
+  "description": "Unread mail checker for IMAP mailboxes: bar indicator with unread count, account variants, popout with message list, desktop notifications. Not a mail client, just a checker.",
+  "version": "1.2.0",
   "author": "Rocho",
   "icon": "mail",
   "type": "widget",
   "component": "./MailCheckerWidget.qml",
   "settings": "./MailCheckerSettings.qml",
-  "capabilities": ["dankbar-widget", "control-center-widget"],
+  "capabilities": ["dankbar-widget", "control-center-widget", "variants"],
   "permissions": ["settings_read", "settings_write", "process"],
   "requires": ">=1.2.0"
 }
