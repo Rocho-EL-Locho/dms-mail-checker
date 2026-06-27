@@ -7,25 +7,53 @@ import "./services" as Services
 PluginComponent {
     id: root
 
-    readonly property int unread: Services.MailService.unreadCount
+    property string variantId: ""
+    property var variantData: null
+    property color accountColor: Theme.primary
+
+    readonly property int unread: accountService.unreadCount
     readonly property bool hasMail: unread > 0
-    readonly property bool hasError: Services.MailService.configured && !Services.MailService.ok && Services.MailService.lastError.length > 0
+    readonly property bool hasError: accountService.configured && !accountService.ok && accountService.lastError.length > 0
+
+    Services.MailService {
+        id: accountService
+    }
 
     Component.onCompleted: applySettings()
     onPluginDataChanged: applySettings()
+    onPluginServiceChanged: applySettings()
+    onVariantIdChanged: applySettings()
+    onVariantDataChanged: applySettings()
+
+    function accountData() {
+        if (root.variantId && pluginService && pluginService.getPluginVariantData) {
+            var liveData = pluginService.getPluginVariantData(pluginId, root.variantId);
+            if (liveData)
+                return liveData;
+        }
+        return root.variantData || pluginData || {};
+    }
 
     function applySettings() {
-        var s = Services.MailService;
-        s.accountName = pluginData.accountName || "";
-        s.imapHost = pluginData.imapHost || "";
-        s.imapPort = pluginData.imapPort || "";
-        s.security = pluginData.security || "ssl";
-        s.username = pluginData.username || "";
-        s.passwordCommand = pluginData.passwordCommand || "";
-        s.folder = pluginData.folder || "INBOX";
-        s.pollInterval = pluginData.pollInterval || 120;
-        s.openCommand = pluginData.openCommand || "";
-        s.notifyOnNew = pluginData.notifyOnNew !== false;
+        var data = accountData();
+        var s = accountService;
+        var previousConfig = s.checkerConfigFingerprint;
+        s.accountName = data.accountName || data.name || "";
+        s.imapHost = data.imapHost || "";
+        s.imapPort = data.imapPort || "";
+        s.security = data.security || "ssl";
+        s.username = data.username || "";
+        s.passwordCommand = data.passwordCommand || "";
+        s.folder = data.folder || "INBOX";
+        s.pollInterval = data.pollInterval || 120;
+        s.openCommand = data.openCommand || "";
+        s.notifyOnNew = data.notifyOnNew !== false;
+        root.accountColor = data.accentColor || Theme.primary;
+        if (previousConfig !== s.checkerConfigFingerprint) {
+            s.resetNotifications();
+            if (s.configured)
+                s.refreshCurrentConfig();
+        }
     }
 
     horizontalBarPill: Component {
@@ -41,7 +69,7 @@ PluginComponent {
                     anchors.centerIn: parent
                     name: root.hasMail ? "mail" : "drafts"
                     size: Theme.iconSize - 6
-                    color: root.hasMail ? Theme.primary : Theme.surfaceText
+                    color: root.hasMail ? root.accountColor : Theme.surfaceText
                 }
 
                 Rectangle {
@@ -52,7 +80,7 @@ PluginComponent {
                     width: 8
                     height: 8
                     radius: 4
-                    color: root.hasError ? Theme.error : Theme.primary
+                    color: root.hasError ? Theme.error : root.accountColor
                     visible: root.hasMail || root.hasError
                 }
             }
@@ -62,7 +90,7 @@ PluginComponent {
                 text: root.unread
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Bold
-                color: Theme.primary
+                color: root.accountColor
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -81,7 +109,7 @@ PluginComponent {
                     anchors.centerIn: parent
                     name: root.hasMail ? "mail" : "drafts"
                     size: Theme.iconSize - 6
-                    color: root.hasMail ? Theme.primary : Theme.surfaceText
+                    color: root.hasMail ? root.accountColor : Theme.surfaceText
                 }
 
                 Rectangle {
@@ -92,7 +120,7 @@ PluginComponent {
                     width: 8
                     height: 8
                     radius: 4
-                    color: root.hasError ? Theme.error : Theme.primary
+                    color: root.hasError ? Theme.error : root.accountColor
                     visible: root.hasMail || root.hasError
                 }
             }
@@ -102,7 +130,7 @@ PluginComponent {
                 text: root.unread
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Bold
-                color: Theme.primary
+                color: root.accountColor
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
@@ -110,19 +138,21 @@ PluginComponent {
 
     popoutContent: Component {
         MailCheckerPopout {
+            mailService: accountService
+            accentColor: root.accountColor
             maxPopoutHeight: root.popoutHeight
         }
     }
     popoutWidth: 420
     popoutHeight: {
-        var h = 220 + Services.MailService.messages.length * 56;
+        var h = 220 + accountService.messages.length * 56;
         return Math.min(640, Math.max(280, h));
     }
 
     ccWidgetIcon: "mail"
-    ccWidgetPrimaryText: "Mail"
+    ccWidgetPrimaryText: accountService.accountName || "Mail"
     ccWidgetSecondaryText: {
-        if (!Services.MailService.configured)
+        if (!accountService.configured)
             return "Not configured";
         if (root.hasError)
             return "Error";
@@ -133,6 +163,8 @@ PluginComponent {
     ccDetailHeight: 500
     ccDetailContent: Component {
         MailCheckerPopout {
+            mailService: accountService
+            accentColor: root.accountColor
             maxPopoutHeight: root.ccDetailHeight
         }
     }

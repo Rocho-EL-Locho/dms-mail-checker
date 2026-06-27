@@ -4,6 +4,7 @@ An unread-mail checker for [Dank Material Shell](https://github.com/AvengeMedia/
 
 - **Bar indicator**: envelope icon with a dot and unread count
 - **Popout**: list of unread messages (sender, subject, age), click to open your mail client
+- **Account widgets**: create separate DMS widget variants for different IMAP accounts, each with its own accent color
 - **Desktop notifications** when new mail arrives
 - **Control center tile** with unread summary
 
@@ -13,7 +14,7 @@ Implements the idea from [dms-plugin-registry#10](https://github.com/AvengeMedia
 
 ## How it works
 
-A small Python helper (stdlib only, no extra dependencies) polls your IMAP server for `UNSEEN` messages. The mailbox is opened **read-only** and headers are fetched with `BODY.PEEK`, so messages are never marked as read by the checker.
+A small Python helper (stdlib only, no extra dependencies) polls your IMAP server for `UNSEEN` messages. Mailboxes are opened **read-only** and headers are fetched with `BODY.PEEK`, so messages are never marked as read by the checker.
 
 Your password is obtained by running a configurable **password command** — it is never stored in the DMS settings. See [Storing the password](#storing-the-password) for setup per backend.
 
@@ -31,6 +32,8 @@ git clone https://github.com/Rocho-EL-Locho/dms-mail-checker ~/.config/DankMater
 ```
 
 Enable the plugin in DMS Settings → Plugins, add the **Mail Checker** widget to your bar, then configure host, username and password command in the plugin settings.
+
+For multiple accounts, create account widgets in the plugin settings. Each account widget appears separately in Bar Settings → Add Widget as **Mail Checker - Account Name**.
 
 ## Storing the password
 
@@ -71,6 +74,8 @@ A plain-text file (`cat ~/.imap-password` with `chmod 600`) also works, but a ke
 
 ## Configuration
 
+The settings at the top configure the default **Mail Checker** widget. To run multiple accounts, use **Account Widgets** in the same settings page to create one widget variant per account.
+
 | Setting | Description |
 |---|---|
 | Account Name | Display name shown in the popout |
@@ -78,10 +83,27 @@ A plain-text file (`cat ~/.imap-password` with `chmod 600`) also works, but a ke
 | Connection Security | SSL/TLS or STARTTLS |
 | Username | IMAP login |
 | Password Command | Shell command that prints the password to stdout |
-| Folder | Mailbox to check (default `INBOX`) |
+| Folders | Mailboxes to check, separated by commas (default `INBOX`) |
 | Check Interval | Poll frequency in seconds (30–900) |
 | Mail Client Command | Run on message click; empty = auto-detect common clients; webmail: `xdg-open https://...` |
 | Notifications | Desktop notification on new mail |
+
+Example folder values:
+
+```text
+INBOX, Work, Alerts
+```
+
+### Multiple accounts
+
+Use **Account Widgets** to create separate widget variants for different IMAP accounts. Each account widget stores its own host, username, password command, folder list, poll interval, mail client command, notification setting and accent color.
+
+After creating an account widget, add it from DMS Bar Settings. DMS lists account widgets as variants, for example:
+
+```text
+Mail Checker - Personal
+Mail Checker - Work
+```
 
 ### Notes
 

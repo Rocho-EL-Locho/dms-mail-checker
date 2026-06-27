@@ -4,7 +4,6 @@ import qs.Common
 import qs.Widgets
 import qs.Modules.Plugins
 import qs.Services
-import "./services" as Services
 
 PopoutComponent {
     id: root
@@ -15,9 +14,11 @@ PopoutComponent {
 
     property int maxPopoutHeight: 600
     property real nowMs: Date.now()
+    property color accentColor: Theme.primary
+    required property var mailService
 
-    Component.onCompleted: Services.MailService.popoutOpen = true
-    Component.onDestruction: Services.MailService.popoutOpen = false
+    Component.onCompleted: mailService.popoutOpen = true
+    Component.onDestruction: mailService.popoutOpen = false
 
     Timer {
         interval: 30000
@@ -85,7 +86,7 @@ PopoutComponent {
                                 anchors.centerIn: parent
                                 name: "mail"
                                 size: 22
-                                color: Services.MailService.unreadCount > 0 ? Theme.primary : Theme.surfaceText
+                                color: mailService.unreadCount > 0 ? root.accentColor : Theme.surfaceText
                             }
                         }
 
@@ -94,7 +95,7 @@ PopoutComponent {
                             spacing: 2
 
                             StyledText {
-                                text: Services.MailService.accountName || "Mail"
+                                text: mailService.accountName || "Mail"
                                 font.pixelSize: Theme.fontSizeMedium + 1
                                 font.weight: Font.Bold
                                 color: Theme.surfaceText
@@ -103,12 +104,15 @@ PopoutComponent {
                             StyledText {
                                 width: parent.width
                                 text: {
-                                    if (!Services.MailService.configured)
+                                    if (!mailService.configured)
                                         return "Not configured";
-                                    if (Services.MailService.checking)
+                                    if (mailService.checking)
                                         return "Checking…";
-                                    var n = Services.MailService.unreadCount;
-                                    return n === 1 ? "1 unread message" : n + " unread messages";
+                                    var n = mailService.unreadCount;
+                                    var folderText = mailService.folderCount > 1
+                                        ? " across " + mailService.folderCount + " folders"
+                                        : "";
+                                    return (n === 1 ? "1 unread message" : n + " unread messages") + folderText;
                                 }
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.surfaceVariantText
@@ -129,7 +133,7 @@ PopoutComponent {
                                 color: Theme.surfaceText
 
                                 RotationAnimation on rotation {
-                                    running: Services.MailService.checking
+                                    running: mailService.checking
                                     from: 0
                                     to: 360
                                     duration: 900
@@ -142,7 +146,7 @@ PopoutComponent {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Services.MailService.refresh()
+                                onClicked: mailService.refresh()
                             }
                         }
                     }
@@ -153,7 +157,7 @@ PopoutComponent {
                     width: parent.width
                     radius: Theme.cornerRadius
                     color: Theme.surfaceContainerHigh
-                    visible: !Services.MailService.configured
+                    visible: !mailService.configured
                     implicitHeight: hintLabel.implicitHeight + Theme.spacingM * 2
 
                     StyledText {
@@ -172,14 +176,14 @@ PopoutComponent {
                     width: parent.width
                     radius: Theme.cornerRadius
                     color: Theme.errorHover
-                    visible: Services.MailService.configured && Services.MailService.lastError.length > 0
+                    visible: mailService.configured && mailService.lastError.length > 0
                     implicitHeight: errorLabel.implicitHeight + Theme.spacingM * 2
 
                     StyledText {
                         id: errorLabel
                         anchors.fill: parent
                         anchors.margins: Theme.spacingM
-                        text: Services.MailService.lastError
+                        text: mailService.lastError
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.error
                         wrapMode: Text.Wrap
@@ -193,7 +197,7 @@ PopoutComponent {
                     color: Theme.surfaceContainer
                     border.color: Theme.outline
                     border.width: 1
-                    visible: Services.MailService.configured && Services.MailService.ok && Services.MailService.messages.length === 0
+                    visible: mailService.configured && mailService.ok && mailService.messages.length === 0
                     implicitHeight: 56
 
                     RowLayout {
@@ -221,7 +225,7 @@ PopoutComponent {
                     color: Theme.surfaceContainer
                     border.color: Theme.outline
                     border.width: 1
-                    visible: Services.MailService.messages.length > 0
+                    visible: mailService.messages.length > 0
                     implicitHeight: msgCol.implicitHeight
 
                     Column {
@@ -230,7 +234,7 @@ PopoutComponent {
                         spacing: 0
 
                         Repeater {
-                            model: Services.MailService.messages
+                            model: mailService.messages
                             delegate: Item {
                                 width: msgCol.width
                                 height: 56
@@ -265,7 +269,7 @@ PopoutComponent {
 
                                         StyledText {
                                             width: parent.width
-                                            text: Services.MailService.displaySender(modelData.sender)
+                                            text: mailService.displaySender(modelData.sender)
                                             font.pixelSize: Theme.fontSizeSmall + 1
                                             font.weight: Font.Bold
                                             color: Theme.surfaceText
@@ -274,7 +278,11 @@ PopoutComponent {
 
                                         StyledText {
                                             width: parent.width
-                                            text: modelData.subject
+                                            text: {
+                                                if (mailService.folderCount > 1 && modelData.folder)
+                                                    return modelData.folder + " / " + modelData.subject;
+                                                return modelData.subject;
+                                            }
                                             font.pixelSize: Theme.fontSizeSmall
                                             color: Theme.surfaceVariantText
                                             elide: Text.ElideRight
@@ -295,7 +303,7 @@ PopoutComponent {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: Services.MailService.openClient()
+                                    onClicked: mailService.openClient()
                                 }
                             }
                         }
@@ -312,7 +320,7 @@ PopoutComponent {
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
                             var _ = root.nowMs;
-                            var t = Services.MailService.lastChecked;
+                            var t = mailService.lastChecked;
                             if (!t)
                                 return "";
                             var diff = Math.max(0, Math.floor((Date.now() - t.getTime()) / 1000));
@@ -347,7 +355,7 @@ PopoutComponent {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Services.MailService.openClient()
+                                onClicked: mailService.openClient()
                             }
                         }
 
