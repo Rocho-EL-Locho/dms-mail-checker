@@ -3,6 +3,7 @@
   "name": "Mail Checker",
   "description": "Unread mail checker for IMAP mailboxes: bar indicator with unread count, popout with message list, desktop notifications. Not a mail client, just a checker.",
   "version": "1.0.0",
+  "requires_dms": ">=2.0.0",
   "author": "Rocho",
   "icon": "mail",
   "type": "widget",
